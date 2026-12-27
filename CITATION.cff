@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use Yangsheng in your research, please cite the release and the original sources of your data."
+title: "Yangsheng"
+type: software
+authors:
+  - name: "caoqianglab"
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/caoqianglab/Yangsheng"
+url: "https://github.com/caoqianglab/Yangsheng/releases/tag/v1.0.0"
+keywords:
+  - peptide pharmacology
+  - biomarkers
+  - response modelling
+  - proteomics
+  - machine learning

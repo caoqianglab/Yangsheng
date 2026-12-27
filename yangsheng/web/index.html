@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Yangsheng · Peptide response studio</title>
+    <link rel="icon" type="image/svg+xml" href="logo.svg" />
+    <link rel="stylesheet" href="app.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <a href="#workspace" class="skip">Skip to workspace</a>
+    <header id="header"></header>
+    <main id="workspace" tabindex="-1"></main>
+    <input hidden type="file" id="picker" />
+    <dialog id="modal"></dialog>
+    <div id="toast" hidden role="status" aria-live="polite"></div>
+    <div id="busy" hidden role="status" aria-live="polite">
+      <div>
+        <span class="spinner"></span><strong id="busyLabel">Reading your project</strong>
+        <p id="busyText"></p>
+      </div>
+    </div>
+    <div id="hover" role="tooltip" hidden></div>
+    <noscript>Enable JavaScript in this browser to launch Yangsheng.</noscript>
+  </body>
+</html>
