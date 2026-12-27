@@ -42,6 +42,7 @@ With an existing local archive, omit the first download command. Use `--quick` w
 - `analysis/analyses.csv` indexes the five fits. Their ZIP archives contain aggregate tables, a frozen score and a report. Full JSON files, source tables and derived matrices contain study identifiers. Keep them local.
 - `robustness.csv`, `linkage.csv`, `tissue.csv` and `comparator_trios.csv` examine the effect of specimen matching, reference selection and cell-line composition. A simulated change in linkage preserves the three response distributions.
 - `protein_blocks.csv`, `peptide_agreement.csv` and `protein_projection.csv` examine the measurement layer. Reporter counts refer to distinct peptide keys. Cohorts matched at different support thresholds can differ in composition.
+- For protein transfer into cell lines, the coordinate differences are rounded to 12 decimals before comparing pairs, matching the fold validation. This retains mathematical ties under floating-point projection. Clinical outcomes use the original discrete labels.
 - `transport_sensitivity.csv` and `transport_resampling.csv` evaluate fixed score transfer. Secondary files cover within-study pooling, paired AUC comparisons and exploratory score-by-arm terms. Distinguish conditional intervals from results that also resample the training subjects.
 - `check.json` compares raw-file measurements with separate SciPy calculations, the augmented least-squares solution for ridge fitting and the Mann–Whitney identity for binary concordance. It also records the change caused by averaging visits too early.
 

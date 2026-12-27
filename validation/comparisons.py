@@ -16,8 +16,7 @@ from transport import design, ext_matrix, fit
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from yangsheng import analysis as app
 from yangsheng.geometry import AXES, adjust, band, project
-from yangsheng.learn import assemble, operator, transform
-from yangsheng.transfer import index
+from yangsheng.learn import assemble, operator, order_counts, transform
 
 
 def delong(y, z):
@@ -135,8 +134,12 @@ def main():
         y = project(cells.y)[0]
         retention = np.sum(W[kept] ** 2, axis=0) / np.sum(W**2, axis=0)
         mapped = np.sum(np.isin(kept, np.flatnonzero(np.any(W != 0, axis=1))))
+        # Projected continuous outcomes contain structural ties after rotation.
+        # Use the same difference tolerance as the fold-level validation.
+        num, den = order_counts(y[None], scores[None])
         for j, axis in enumerate(AXES):
-            c, pairs = index(y[:, j], scores[:, j])
+            pairs = int(den[0, j])
+            c = num[0, j] / pairs if pairs else np.nan
             items.append(
                 dict(
                     layer=layer,

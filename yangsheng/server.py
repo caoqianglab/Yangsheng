@@ -5,6 +5,7 @@ import http.server
 import json
 import os
 import secrets
+import socket
 import threading
 import time
 import webbrowser
@@ -83,10 +84,31 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(payload)
 
+    def finish(self):
+        # On Windows, closing a socket with a pending body can discard the
+        # response to an early rejection. Finish writing and drain only a
+        # bounded amount of unread data, without decoding the body.
+        if getattr(self, "drain", False):
+            try:
+                self.wfile.flush()
+                self.connection.shutdown(socket.SHUT_WR)
+                self.connection.settimeout(0.15)
+                until = time.monotonic() + 0.15
+                remaining = 65536
+                while remaining > 0 and time.monotonic() < until:
+                    chunk = self.rfile.read1(min(remaining, 8192))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+            except OSError:
+                pass
+        super().finish()
+
     def host_ok(self):
         return self.headers.get_all("Host", []) == [self.server.origin[7:]]
 
     def do_GET(self):
+        self.drain = self.headers.get("Content-Length", "0") != "0"
         if not self.host_ok() or self.path not in STATIC:
             return self.reply(404, dict(error="Unknown page."))
         filename, mime = STATIC[self.path]
@@ -94,12 +116,15 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
     def do_POST(self):
         service = self.server
+        self.drain = True
         if (
             not self.host_ok()
-            or self.headers.get("Origin") != service.origin
+            or self.headers.get_all("Origin", []) != [service.origin]
+            or len(self.headers.get_all("X-Studio", [])) != 1
             or not hmac.compare_digest(
                 self.headers.get("X-Studio", "").encode("utf8"), service.token.encode()
             )
+            or len(self.headers.get_all("Content-Type", [])) != 1
             or self.headers.get_content_type() != "application/json"
         ):
             return self.reply(403, dict(error="Launch the app from its original local link."))
@@ -107,11 +132,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
             n = int(self.headers.get("Content-Length", "-1"))
         except ValueError:
             n = -1
-        if not 0 < n <= MAX_BYTES or "Transfer-Encoding" in self.headers:
+        if (
+            not 0 < n <= MAX_BYTES
+            or len(self.headers.get_all("Content-Length", [])) != 1
+            or "Transfer-Encoding" in self.headers
+        ):
             return self.reply(413, dict(error="Keep the project under 64 MB and use UTF-8 files."))
         service.touched = time.monotonic()
         try:
             raw = self.rfile.read(n)
+            if len(raw) != n:
+                raise ValueError()
+            self.drain = False
             job = json.loads(raw.decode("utf8"))
             if not isinstance(job, dict):
                 raise ValueError()

@@ -127,6 +127,19 @@ class GeometryTests(unittest.TestCase):
 
 
 class PredictionTests(unittest.TestCase):
+    def test_continuous_projection_roundoff_is_not_a_comparison(self):
+        y = np.array([[[0.1 + 0.2], [0.3], [0.6], [0.8]]])
+        pred = np.array([[[0.2], [0.1], [0.4], [0.4]]])
+        num, den = order_counts(y, pred)
+        self.assertEqual(den[0, 0], 5)
+        self.assertEqual(num[0, 0], 4.5)
+
+    def test_distinguishable_projection_differences_remain_comparable(self):
+        y = np.array([[[0.0], [1e-8], [0.8]]])
+        num, den = order_counts(y, -y)
+        self.assertEqual(den[0, 0], 3)
+        self.assertEqual(num[0, 0], 0)
+
     def setUp(self):
         self.rng = np.random.default_rng(3)
 

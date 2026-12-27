@@ -4,10 +4,10 @@ title: "Yangsheng"
 type: software
 authors:
   - name: "caoqianglab"
-version: "1.0.0"
+version: "1.0.1"
 license: MIT
 repository-code: "https://github.com/caoqianglab/Yangsheng"
-url: "https://github.com/caoqianglab/Yangsheng/releases/tag/v1.0.0"
+url: "https://github.com/caoqianglab/Yangsheng/releases/tag/v1.0.1"
 keywords:
   - peptide pharmacology
   - biomarkers

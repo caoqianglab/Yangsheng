@@ -326,7 +326,7 @@ function home() {
  <div id="pageError" class="callout err" role="alert" style="margin-top:16px" hidden></div></div>
  <div class="hero-art">${artwork}</div></div>
  <div class="home-steps">${topics.map(([ic, c, t, p], i) => `<button data-act="guide:${i + 1}"><span class="emblem ${c}">${icon(ic, 27)}</span><span><h3>${t}</h3><p>${p}</p></span></button>`).join("")}</div>
- <div class="home-foot"><span class="status"><i class="dot"></i>Local analysis on this device</span><span>Yangsheng &nbsp; 1.0.0</span></div></div></section>`;
+ <div class="home-foot"><span class="status"><i class="dot"></i>Local analysis on this device</span><span>Yangsheng &nbsp; 1.0.1</span></div></div></section>`;
 }
 const nav = [
   ["setup", "data", "Study"],

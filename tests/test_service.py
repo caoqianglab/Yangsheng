@@ -176,6 +176,12 @@ class SessionTests(unittest.TestCase):
         ]:
             self.assertEqual(self.call("/demo", **headers)[0].status, 403)
 
+    def test_early_rejection_is_readable(self):
+        for size in (0, 128, 16384, 49152):
+            res, body = self.call("/demo", {"note": "X" * size}, Origin="https://example.org")
+            self.assertEqual(res.status, 403)
+            self.assertIn("error", json.loads(body))
+
     def test_unrecognized_route(self):
         self.assertEqual(self.call("/unknown")[0].status, 404)
         self.assertEqual(self.call("/unknown", method="GET")[0].status, 404)
