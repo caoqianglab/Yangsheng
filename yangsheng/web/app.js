@@ -326,7 +326,7 @@ function home() {
  <div id="pageError" class="callout err" role="alert" style="margin-top:16px" hidden></div></div>
  <div class="hero-art">${artwork}</div></div>
  <div class="home-steps">${topics.map(([ic, c, t, p], i) => `<button data-act="guide:${i + 1}"><span class="emblem ${c}">${icon(ic, 27)}</span><span><h3>${t}</h3><p>${p}</p></span></button>`).join("")}</div>
- <div class="home-foot"><span class="status"><i class="dot"></i>Local analysis on this device</span><span>Yangsheng &nbsp; 1.0.2</span></div></div></section>`;
+ <div class="home-foot"><span class="status"><i class="dot"></i>Local analysis on this device</span><span>Yangsheng &nbsp; 1.0.3</span></div></div></section>`;
 }
 const nav = [
   ["setup", "data", "Study"],
@@ -1265,8 +1265,15 @@ async function importFile(kind, text, filename) {
     } catch {
       throw Error("Choose a valid JSON study file.");
     }
-    if (x?.format !== "Yangsheng/1" || !x.tables || (!x.tables.response && !x.tables.model))
+    if (
+      x?.format !== "Yangsheng/1" ||
+      !x.tables ||
+      (!x.tables.response && !x.tables.model) ||
+      ("settings" in x && (!x.settings || typeof x.settings !== "object" || Array.isArray(x.settings)))
+    )
       throw Error("Choose a project saved by Yangsheng. Load frozen coefficients from the Study page.");
+    if (["response", "markers", "external", "model"].some((key) => key in x))
+      throw Error("Keep all project inputs in the tables object.");
     await take(
       x.tables,
       {},

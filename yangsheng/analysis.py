@@ -13,7 +13,7 @@ from .data import DataError, digest, molecular, responses, write_csv
 from .geometry import panels
 from .learn import assemble, cv
 from .lenses import pair_lens, peptide_table, stability, substitutions
-from .transfer import checked, evaluate
+from .transfer import evaluate, normalized_score
 
 DEFAULT = dict(
     sign=1,
@@ -61,7 +61,7 @@ def parsed(job):
     t = molecular(job["external"], True) if job.get("external") else None
     model = job.get("model")
     if model is not None:
-        checked(model)
+        model = normalized_score(model)
         if p or m:
             raise DataError(
                 "Open a frozen score in a separate project, without response or training files."
@@ -111,8 +111,9 @@ def inspect(job):
 
 
 def integer(n, a, b, label):
-    if type(n) is not int or not a <= n <= b:
+    if type(n) not in (int, float) or not a <= n <= b or int(n) != n:
         raise DataError(f"{label} must be a whole number from {a} to {b}.")
+    return int(n)
 
 
 def settings(p, m, user, frozen=None):
@@ -131,14 +132,16 @@ def settings(p, m, user, frozen=None):
         ("cycles", 1, 20),
         ("minimum", 0, 50000),
     ]:
-        integer(cfg[k], a, b, k.capitalize())
+        cfg[k] = integer(cfg[k], a, b, k.capitalize())
     for k, a, b in [("coverage", 0.3, 1.0), ("penalty", 0.001, 1000)]:
         if type(cfg[k]) not in (int, float) or not a <= cfg[k] <= b:
             raise DataError(f"Choose {k} between {a} and {b}.")
+        cfg[k] = float(cfg[k])
     for k in ("first", "fit"):
         if type(cfg[k]) is not bool:
             raise DataError("Toggle the processing options again.")
-    if cfg["mode"] not in ("rank", "z") or type(cfg["sign"]) is not int or cfg["sign"] not in (1, -1):
+    cfg["sign"] = integer(cfg["sign"], -1, 1, "Response direction")
+    if cfg["mode"] not in ("rank", "z") or cfg["sign"] == 0:
         raise DataError("Select a valid response scale and direction.")
     if not m and cfg["alternate"] != "":
         raise DataError("A second view requires molecular measurements.")

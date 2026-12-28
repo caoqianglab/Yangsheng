@@ -58,23 +58,16 @@ def concordance(y, p, repeats, seed):
     return dict(c=c, pairs=int(pairs), ci=band(boot), p=chance(np.array(null) - 0.5, c - 0.5))
 
 
+SCORE_FIELDS = (
+    "features", "weights", "n", "axes", "agents", "anchor",
+    "direction", "layer", "penalty", "coverage", "mode",
+)
+
+
 def checked(model):
     if not isinstance(model, dict) or model.get("axes") != list(AXES):
         raise DataError("Use a Yangsheng frozen score with three axes.")
-    allowed = {
-        "features",
-        "weights",
-        "n",
-        "axes",
-        "agents",
-        "anchor",
-        "direction",
-        "layer",
-        "penalty",
-        "coverage",
-        "mode",
-    }
-    if set(model) - allowed:
+    if not set(model).issubset(SCORE_FIELDS):
         raise DataError("The score contains unknown fields. Use the original score export.")
     if "agents" in model and (
         not isinstance(model["agents"], list)
@@ -88,7 +81,14 @@ def checked(model):
     for key, low, high in [("coverage", 0.3, 1.0), ("penalty", 0.001, 1000), ("n", 1, 1500)]:
         if key in model and (type(model[key]) not in (float, int) or not low <= model[key] <= high):
             raise DataError("A frozen score parameter is outside the supported range.")
-    if model.get("mode", "rank") not in ("rank", "z") or model.get("direction", 1) not in (1, -1):
+    if "n" in model and int(model["n"]) != model["n"]:
+        raise DataError("The training count must be a whole number.")
+    sign = model.get("direction", 1)
+    if (
+        model.get("mode", "rank") not in ("rank", "z")
+        or type(sign) not in (int, float)
+        or sign not in (1, -1)
+    ):
         raise DataError("Invalid frozen response direction or scale.")
     feats = model.get("features")
     if (
@@ -111,6 +111,23 @@ def checked(model):
     if w.shape != (len(feats), 3) or not np.isfinite(w).all() or np.any(np.abs(w) > 1e10):
         raise DataError("Provide one finite row of three coefficients per marker.")
     return feats, w
+
+
+def normalized_score(model):
+    """Restore types and field order after a browser JSON round trip."""
+    _, weights = checked(model)
+    # JavaScript writes 1.0 as 1 and negative zero as 0. Normalize before
+    # fingerprinting and export, preserving the original input object.
+    result = {k: model[k] for k in SCORE_FIELDS if k in model}
+    weights[weights == 0] = 0.0
+    result["weights"] = weights.tolist()
+    for k in ("penalty", "coverage"):
+        if k in result:
+            result[k] = float(result[k])
+    for k in ("n", "direction"):
+        if k in result:
+            result[k] = int(result[k])
+    return result
 
 
 def evaluate(model, ext, repeats, seed, coverage=0.7):

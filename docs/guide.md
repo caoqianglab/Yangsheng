@@ -122,7 +122,7 @@ python -m yangsheng --model frozen.json --external external.csv --out external.z
 python -m yangsheng --project Yangsheng-project.json --out replay.zip
 ```
 
-The `--project` option reads the JSON from **Save project**, including the original table text, scoring direction and validation settings. It also accepts a flat batch job. An explicit table, score or settings file replaces that input for one run. A frozen-score project can be replayed without training records. Add `--private` to include individual results. To start the browser service manually, run `python -m yangsheng --no-open` and open the private address printed in that terminal. Keep the address local.
+The `--project` option reads the JSON from **Save project**, including the original table text, scoring direction and validation settings. It also accepts a flat batch job. An explicit table, score or settings file replaces that input for one run. A frozen-score project can be replayed without training records. Within a release, the same project has one run identifier across the browser and the command line. Numeric settings and score coefficients are normalized to their declared types before computing the identifier. The table fingerprints preserve the exact input text, including row order and line endings. The release number is part of the identifier. Add `--private` to include individual results. To start the browser service manually, run `python -m yangsheng --no-open` and open the private address printed in that terminal. Keep the address local.
 
 Example settings for the illustrative input labels are shown below. Optional values follow the desktop defaults.
 
