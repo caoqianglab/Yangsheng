@@ -108,7 +108,7 @@ const select = (id, title, opts, value, extra = "") =>
     })
     .join("")}</select></label>`;
 const num = (id, title, v, min, max, step = 1) =>
-  `<label>${title}<input type="number" id="${id}" value="${esc(v)}" min="${min}" max="${max}" step="${step}" data-set="${id}"></label>`;
+  `<label>${title}<input type="number" required id="${id}" value="${esc(v)}" min="${min}" max="${max}" step="${step}" data-set="${id}"></label>`;
 const check = (id, title, v, attrs = "") =>
   `<label class="check"><input type="checkbox" id="${id}" ${v ? "checked" : ""} ${attrs}><span>${title}</span></label>`;
 function toast(msg) {
@@ -468,7 +468,7 @@ function setup() {
        ? `<div class="grid2">${select("layer", "Training layer", layers, c.layer, 'data-set="layer"')}
        ${select("alternate", "Second test view", [["", "Same measurements only"], ...layers.filter((n) => n !== c.layer)], c.alternate, 'data-set="alternate"')}</div>
     <div class="grid2">${num("minimum", "Min. peptides per value", c.minimum, 0, 50000)}
-    ${num("coverage", "Minimum observed fraction", c.coverage, 0.3, 1, 0.01)}</div>
+    ${num("coverage", "Minimum observed fraction", c.coverage, 0.3, 1, "any")}</div>
     <p class="desc">Use 0 when counts are absent. A second view replaces the measurements of held-out units, keeping the fitted coefficients and training scale fixed.</p>
     ${table(
       ["Layer", "Specimens", "Support counts"],
@@ -480,11 +480,11 @@ function setup() {
   }
   if (externalOnly) {
     config += `<div class="stack"><h3>Check transfer coverage</h3><p>Apply fixed coefficients to cohort ranks with exact, case-sensitive feature matching.</p>
-   ${num("coverage", "Minimum observed fraction", c.coverage, 0.3, 1, 0.01)}<p class="desc">At least half the squared mapped coefficient weight must be measured for a unit to score. The reported intervals condition on these frozen weights and cohort scaling.</p></div>`;
+   ${num("coverage", "Minimum observed fraction", c.coverage, 0.3, 1, "any")}<p class="desc">At least half the squared mapped coefficient weight must be measured for a unit to score. The reported intervals condition on these frozen weights and cohort scaling.</p></div>`;
   }
   let advanced = `<details><summary>Resampling and model settings</summary><div class="stack">
   <div class="grid2">${num("seed", "Random seed", c.seed, 0, 2147483647)}${num("repeats", "Uncertainty draws", c.repeats, 49, 9999)}</div>
-  ${m && c.fit ? `<div class="formgrid">${num("cycles", "Five-fold cycles", c.cycles, 1, 20)}${num("permutations", "Profile shuffles", c.permutations, 19, 4999)}${num("penalty", "Ridge multiplier", c.penalty, 0.001, 1000, 0.001)}</div>` : ""}
+  ${m && c.fit ? `<div class="formgrid">${num("cycles", "Five-fold cycles", c.cycles, 1, 20)}${num("permutations", "Profile shuffles", c.permutations, 19, 4999)}${num("penalty", "Ridge multiplier", c.penalty, 0.001, 1000, "any")}</div>` : ""}
   <p class="desc">Use more draws to improve simulation precision. Resamples keep each independent unit intact. Larger analyses can run from the command line.</p></div></details>`;
   const loaded = p || externalOnly,
     ready = loaded && (!externalOnly || job.external);
@@ -1329,7 +1329,7 @@ async function loadFile(kind, file) {
     if (file.size > 64 * 1024 * 1024) throw Error("Choose a file smaller than 64 MB.");
     let value;
     try {
-      value = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+      value = new TextDecoder("utf-8", { fatal: true, ignoreBOM: !["project", "model"].includes(kind) }).decode(await file.arrayBuffer());
     } catch {
       throw Error("Save the table as UTF-8 CSV or TSV before importing it.");
     }
@@ -1352,6 +1352,7 @@ function setChoice(el) {
   } else {
     let k = el.dataset.set;
     if (!k) return;
+    if (el.type === "number" && !el.validity.valid) return;
     const v =
       el.type === "checkbox"
         ? el.checked
@@ -1387,14 +1388,18 @@ function setChoice(el) {
       .forEach((t) => t.remove());
   }
 }
-async function analyse() {
+function validSettings() {
   for (let el of $$("[data-set]"))
     if (!el.checkValidity()) {
       let d = el.closest("details");
       if (d) d.open = true;
       el.reportValidity();
-      return;
+      return false;
     }
+  return true;
+}
+async function analyse() {
+  if (!validSettings()) return;
   await work(
     "Estimating response and uncertainty",
     async () => {
@@ -1462,7 +1467,7 @@ async function onAction(command) {
     return;
   }
   if (cmd === "save") {
-    if (!job.response && !job.model) return;
+    if ((!job.response && !job.model) || !validSettings()) return;
     let obj = {
       format: "Yangsheng/1",
       example: synthetic,
